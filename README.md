@@ -2,7 +2,11 @@
 
 面向半导体自动化设备软件的 WinForms 自定义控件库。
 
-项目目标为 **C# / .NET Framework 4.0+ / WinForms**，当前保留 `FoupMapControl`、`WaferControl`、`FourColorLightControl`、`ActionSensorButtonControl`、`RobotTransferControl` 六个控件（含 BathLineControl）。控件说明、属性和使用实例统一维护在本文档中。
+项目目标为 **C# / .NET Framework 4.0+ / WinForms**，当前包含 `FoupMapControl`、`WaferControl`、`FourColorLightControl`、`ActionSensorButtonControl`、`RobotTransferControl`、`BathLineControl`、`LoadPortControl` 七个控件。控件说明、属性和使用实例统一维护在本文档中。
+
+控件库和兼容性测试保持 `net40`；DEMO 单独使用 **.NET Framework 4.8（`net48`）**，用于当前 Visual Studio 的 WinForms 设计器。开发 DEMO 需要安装 4.8 Targeting Pack，运行 DEMO 需要 4.8 或兼容的更高版本运行时；这不改变控件库的 4.0 最低要求。DEMO 输出目录为 `samples/SemiEquip.UI.WinForms.Demo/bin/<配置>/net48`。
+
+DEMO 的七个示例页不使用 Panel、表格或流式布局约束示例控件。可在页面设计器中直接选中示例，拖动边缘或修改 `Location` / `Size` 来测试任意位置和大小；各示例保持 `Dock = None`、`AutoSize = false` 和左上锚定，不随页面拉伸。属性操作区的 GroupBox 仅用于分组，超出页面范围时可滚动查看。布局回归检查：构建后运行 `powershell.exe -NoProfile -ExecutionPolicy Bypass -STA -File scripts/Test-DemoLayout.ps1`。
 
 ## 项目结构
 
@@ -22,6 +26,46 @@
 ```csharp
 using SemiEquip.UI.WinForms.Controls;
 ```
+
+## LoadPortControl
+
+`LoadPortControl` 用简洁俯视图表现工位状态：固定矩形 LP 底板、FOUP 顶部轮廓和把手，默认接口朝上。使用 GDI+ 自绘，无图片资源依赖；默认透明背景，按实际内容（含轮廓线）的旋转范围等比居中缩放，不修改控件的 `Size`。已去掉旧画布为标题、设备侧、编号和报警预留的空白。建议尺寸为 `280 × 300`，紧凑展示可使用 `140 × 150`。不再绘制单独 LP 标题、“设备侧”、载具编号或报警标注。
+
+| 属性 / 事件 | 说明 |
+| --- | --- |
+| `State` | `LoadPortState.Empty`（默认）：虚线空位；`Placed`：FOUP 与设备接口留有间隙；`Loaded`：FOUP 上移靠近接口，并显示绿色对接标记。非法枚举值抛出异常。 |
+| `FoupText` | 工位标注，默认 `LP1`；直接设置 `LP2` 等文字，不添加 FOUP 前缀。显示在载具内，空工位显示在虚线框内。`null` 按空字符串处理。属性名保留以兼容已有代码。 |
+| `ShowFoupText` | 是否显示工位标注，默认 `true`；隐藏不影响图形和保存的文字。 |
+| `ShowStateText` | 是否显示底部“未放置 / 已放置 / 已加载”及状态圆点，默认 `true`；不改变状态。隐藏时释放状态区，重新适配大小。 |
+| `ContentPadding` | 渲染最小内边距，默认 `2` 像素，可设置 `0` 以尽量贴边；负值抛出异常，内边距占满可用区域时安全跳过绘制。等比缩放或斜向旋转造成的额外留白不属于此内边距。 |
+| `RotationAngle` | 整体顺时针渲染角度，默认 `0`；属性窗口显示为“渲染角度 (RotationAngle)”。`90` 接口朝右，`180` 朝下，`270` 朝左；支持任意有限角度，归一化至 `[0, 360)`。图形、名称和状态一起旋转；设计器矩形选框不旋转。 |
+| `FoupColor` | FOUP 外壳颜色，默认琥珀色。 |
+| `StateText` | 只读中文状态文字。 |
+| `StateChanged` | `State` 实际变化时触发。 |
+
+旧 `PortName`、`CarrierId`、`IsAlarm` 仅为兼容已有代码保留，已从属性窗口隐藏且不再由设计器保存。旧代码设置 `PortName = "LP2"` 等同于 `FoupText = "LP2"`，不再自动添加前缀；`CarrierId` 和 `IsAlarm` 仅保存数据，不参与绘制。新代码使用上表属性。
+
+```csharp
+var loadPort = new LoadPortControl
+{
+    Location = new Point(24, 24),
+    Size = new Size(280, 300),
+    FoupText = "LP1",
+    ShowFoupText = true,
+    ShowStateText = false,
+    ContentPadding = 2,
+    RotationAngle = 90f,
+    State = LoadPortState.Placed
+};
+Controls.Add(loadPort);
+
+// 由业务层将设备反馈映射到显示状态，并在 UI 线程更新。
+loadPort.State = LoadPortState.Loaded;
+```
+
+本控件的 `Loaded` 定义为对接完成且门已打开，俯视图用位置和对接标记表达该状态，不绘制开门过程或内部晶圆；详细槽位仍使用 `FoupMapControl`。控件不下发设备命令，也不会因点击自动改变状态。Demo 默认打开 LoadPort 页面，提供三态并排对照、独立状态切换、工位标注编辑、名称/状态显示开关、内边距和角度调节；这些操作只控制左下方交互预览，不覆盖其他实例的独立设置。点击循环仅为 Demo 行为。构建后可运行 `powershell.exe -NoProfile -ExecutionPolicy Bypass -STA -File scripts/Test-LoadPortDemo.ps1` 检查示例事件。
+
+绘制边界保护：非法状态、非有限角度、负内边距会被拒绝；过小的可用画布不绘制，极度缩小时省略不足 1 像素的文字并用实线替代亚像素虚线，避免 GDI+ 极小尺寸旋转绘制停滞。绘制使用的画笔、画刷、字体和路径均及时释放，Graphics 状态在结束时恢复，`Paint` 事件可在正常客户区坐标中叠加内容。此控件只负责 UI 展示，不负责设备联锁或安全控制。
 
 ## FoupMapControl
 
@@ -396,7 +440,7 @@ fourColorLight.FrostedLineSpacing = 4;
 - `RobotTransferAction.Put` 会先旋转到底座目标角度，再带 wafer 伸出指定叉臂，放片后隐藏 wafer，然后缩回。
 - `Extend` / `Retract` 可手动控制指定叉臂伸出或缩回。
 - 默认背景透明，跟随父容器背景。
-- 控件会根据当前宽高自动缩放绘制比例。
+- 控件根据当前宽高和固定参考范围自动缩放绘制比例；修改 `PushDistance` 只改变叉臂行程，不改变底座、叉子和晶圆的绘制尺寸。参考范围沿用默认行程 `138`，行程过大时超出控件边界的部分会被裁切，不会自动缩小机器人。
 
 ### 枚举
 
@@ -416,10 +460,10 @@ fourColorLight.FrostedLineSpacing = 4;
 | `TargetBaseAngle` | `double` | `0` | 机械手底座目标角度，单位为度。 |
 | `IsReady` | `bool` | `true` | 机械手是否已空闲、定位完成，并可开始新的取放动作。 |
 | `IsBusy` | `bool` | `false` | 机械手是否正在旋转或移动叉臂。 |
-| `PushDistance` | `double` | `138` | 叉臂伸出距离，使用控件内部模型单位；小于 `0` 时按 `0` 处理。 |
+| `PushDistance` | `double` | `138` | 两组叉臂共用的伸出行程，使用控件内部模型单位；小于 `0` 时按 `0` 处理，不影响整体缩放。 |
 | `ForkMoveSpeed` | `double` | `0.82` | 叉臂伸出和缩回速度；小于 `0.01` 时按 `0.01` 处理。 |
 | `BaseRotateSpeed` | `double` | `120` | 底座旋转速度，单位为度/秒；小于 `1` 时按 `1` 处理。 |
-| `RobotScale` | `double` | 自动计算 | 当前自动计算得到的绘制缩放比例。 |
+| `RobotScale` | `double` | 自动计算 | 根据控件尺寸和固定参考范围计算，不随 `PushDistance` 改变。 |
 
 ### 方法
 
@@ -456,43 +500,85 @@ robot.Start(RobotFork.Fork1, 90.0, RobotTransferAction.Get);
 
 ## BathLineControl
 
-`BathLineControl.BathLineControl` 绘制内槽、可选外槽和液位传感器。槽名称居中显示在内槽中上部，药液文字居中显示在内槽底部指示区域。
+`BathLineControl` 绘制内槽、可选外槽、内槽液位和液位传感器，只负责显示。槽名称居中显示在槽体上方，药液名称以 `ChemicalColor` 为底色的色块标签居中显示在槽体下方；内槽液体可按静电容传感器分档填充，或按 N2 模拟量连续填充。
 
 ### 文字属性
 
 | 属性 | 类型 | 默认值 | 说明 |
 | --- | --- | --- | --- |
-| `BathText` | `string` | 空字符串 | 槽名称，单行显示，过长时显示省略号。 |
+| `BathText` | `string` | 空字符串 | 槽名称，居中显示在槽体上方，单行显示，过长时显示省略号。 |
 | `BathForeColor` | `Color` | `Black` | 槽名称文字颜色。 |
 | `BathFont` | `Font` | 沿用控件 `Font` | 独立设置槽名称字体、字号和样式。 |
-| `ChemicalText` | `string` | 空字符串 | 底部药液描述。 |
-| `ChemicalForeColor` | `Color` | `White` | 药液文字颜色。 |
-| `ChemicalFont` | `Font` | 沿用控件 `Font` | 独立设置药液文字字体、字号和样式。 |
-| `ChemicalColor` | `Color` | `White` | 药液指示区域背景色。 |
-| `ChemicalWidth` / `ChemicalHeight` | `int` | `24` / `24` | 药液区域宽高，单位为像素，最小为 1。 |
+| `ChemicalText` | `string` | 空字符串 | 药液名称，以色块标签居中显示在槽体下方，单行显示，过长时显示省略号。 |
+| `ChemicalColor` | `Color` | `LightSkyBlue` | 药液种类颜色：药液标签底色，以及 `LevelSource` 为 `Sensor` / `Analog` 时的液体颜色。设为 `Transparent` 时不绘制色块和液体。 |
+| `ChemicalForeColor` | `Color` | `Empty`（自动） | 药液名称文字颜色。为空时按 `ChemicalColor` 亮度自动选择黑色或白色。 |
+| `ChemicalFont` | `Font` | 沿用控件 `Font` | 独立设置药液名称字体、字号和样式。 |
 
-修改属性后自动重绘。文字设为 `null` 按空字符串处理；字体设为 `null` 或在设计器中重置后恢复沿用控件 `Font`。两段文字字体互不影响，传感器标签仍使用控件 `Font`。较大药液字体需配合调整药液区域宽高。
+槽体上方和下方只在对应文字非空时预留高度，两段文字都为空时槽体占满高度。药液标签在三种液位来源下都显示，即使没有液位数据或槽内为空，也能靠颜色直接识别药液种类。
+
+### 液位来源
+
+| 属性 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `LevelSource` | `BathLevelSource` | `None` | `None`：不绘制液体；`Sensor`：按内槽静电容传感器分档填充；`Analog`：按 N2 模拟量连续填充，并显示液位值。 |
+| `SensorLevelLL` / `SensorLevelL` / `SensorLevelH` / `SensorLevelHH` | `float` | `10` / `30` / `80` / `95` | 内槽 LL / L / H / HH 传感器的安装高度，占内槽高度的百分比（0~100），超出范围抛出 `ArgumentOutOfRangeException`。仅 `Sensor` 模式使用。 |
+
+`Sensor` 模式下液面画到亮着的最高内槽传感器对应的高度，全部熄灭时为空槽。传感器组合异常时（例如 HH 亮、L 灭）仍按最高亮灯绘制，控件不做判断。外槽传感器不影响内槽液体。
+
+### N2 液位属性（`LevelSource = Analog`）
+
+| 属性 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `LevelTextFormat` | `string` | `"{0:0}"` | 液位值文字的格式，`{0}` 为 PLC 原值 `LevelValue`，例如 `"{0:0} Pa"`。设为空字符串时不显示文字；格式无效时抛出 `ArgumentException`。 |
+| `LevelForeColor` | `Color` | `Black` | 液位值文字颜色。 |
+| `LevelFont` | `Font` | 沿用控件 `Font` | 液位值文字字体。 |
+| `LevelValue` | `float` | `0` | PLC 给出的内槽模拟量原始值（counts、mm 等，单位与 `LevelMax` 一致）。原值保存，不做修改；`NaN` 按 0 处理。 |
+| `LevelMax` | `float` | `100` | 内槽满液时对应的 PLC 值。渲染比例 = `LevelDisplayValue / LevelMax`，渲染高度 = 比例 × 内槽高度。必须为大于 0 的有限值，否则抛出 `ArgumentOutOfRangeException`。 |
+| `LevelDisplayStep` | `float` | `50` | 显示取整步长，例如 `50` 时 1940 显示为 1950，`100` 时 1940 显示为 1900、770 显示为 800。设为 `0` 表示不取整。 |
+| `LevelDisplayHysteresis` | `float` | `15` | 显示滞回。原始值偏离当前显示值达到 `步长/2 + 滞回` 才切换档位，避免液位停在取整边界时来回跳。建议不超过步长的一半，例如步长 50 配滞回 15。 |
+| `LevelDisplayValue` | `float` | 只读 | 取整和滞回后实际渲染的值。 |
+| `LevelRatio` | `float` | 只读 | 当前 `LevelSource` 下实际渲染的比例，范围 0~1。`Analog` 时显示值超过 `LevelMax` 按满液绘制，液体不会溢出到外槽，小于 0 按空槽绘制；`None` 时为 0。 |
+
+液位值文字居中显示在液体中，液位过低时显示在液面上方。文字显示 PLC 原值，液面高度使用取整和滞回后的 `LevelDisplayValue`；取整和滞回只影响液面高度，液面高度和文字都不变时不重绘。建议数据波动先在 PLC 侧做移动平均，控件再用取整和滞回让静止液面保持不动。
+
+只有内槽绘制液体，外槽仅通过传感器指示。PLC 通讯线程更新 `LevelValue` 时需通过 `Control.Invoke` / `BeginInvoke` 切换到 UI 线程。
+
+### 液位传感器属性
+
+| 属性 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `InnerSensorVisible` / `OuterSensorVisible` | `bool` | `true` | 是否显示内槽 / 外槽传感器列；外槽列仅在 `OuterBathEnabled` 时显示。 |
+| `InnerLLSensor` … `OuterHHSensor` | `bool` | `false` | 内槽、外槽各 LL / L / H / HH 四个传感器状态。 |
+| `SensorPanelWidth` | `int` | `92` | 右侧传感器面板的最大宽度（像素）。控件较窄时按比例压缩，最多占内容宽度的一半；设为 `0` 隐藏面板。 |
+| `SensorOnColor` | `Color` | `LimeGreen` | 传感器 ON 时的指示灯颜色。 |
+| `SensorOffColor` | `Color` | `DimGray` | 传感器 OFF 时的指示灯颜色。 |
+
+修改属性后自动重绘。文字设为 `null` 按空字符串处理；字体设为 `null` 或在设计器中重置后恢复沿用控件 `Font`。槽名称、药液名称和液位值字体互不影响，传感器标签仍使用控件 `Font`。
 
 ### 基本示例
 
 ```csharp
-var bath = new BathLineControl.BathLineControl
+var bath = new BathLineControl
 {
     Size = new Size(560, 340),
     BathText = "清洗槽 01",
     BathForeColor = Color.Black,
     BathFont = new Font("微软雅黑", 18F, FontStyle.Bold),
     ChemicalText = "H2SO4",
-    ChemicalForeColor = Color.Navy,
     ChemicalFont = new Font("Arial", 12F, FontStyle.Regular),
-    ChemicalColor = Color.Transparent,
-    ChemicalWidth = 150,
-    ChemicalHeight = 34
+    ChemicalColor = Color.Gold,               // 药液标签底色和液体颜色
+    LevelSource = BathLevelSource.Analog,     // 只有静电容传感器时用 BathLevelSource.Sensor
+    LevelTextFormat = "{0:0} Pa",
+    LevelMax = 4000F,   // 内槽满液时 PLC 的读数
+    LevelValue = 2600F  // 当前 PLC 读数，渲染为 2600 / 4000 = 65%
 };
 Controls.Add(bath);
+
+// PLC 通讯线程中更新液位（直接传 PLC 原始值）
+bath.BeginInvoke((MethodInvoker)delegate { bath.LevelValue = plcLevelRaw; });
 ```
 
-Demo 的 BathLine 页面支持实时编辑两段文字、分别选择字体和文字颜色，并调整药液区域尺寸、背景色、槽体和传感器状态。
+Demo 的 BathLine 页面支持实时编辑槽名称和药液名称、分别选择字体和文字颜色，并调整液位来源（None / Sensor / Analog）、液位值、LevelMax、取整步长和滞回、液位文字格式、液体颜色、槽体和传感器状态。
 
 ## 自动化验证
 

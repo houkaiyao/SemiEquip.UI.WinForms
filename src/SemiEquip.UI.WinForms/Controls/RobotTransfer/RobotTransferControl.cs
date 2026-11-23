@@ -285,7 +285,7 @@ namespace SemiEquip.UI.WinForms.Controls
         }
 
         [Category("Robot Transfer Layout")]
-        [Description("叉臂伸出距离，使用控件内部模型单位。")]
+        [Description("叉臂伸出距离，使用控件内部模型单位；不改变机器人整体绘制比例。")]
         [DefaultValue(DefaultPushDistance)]
         public double PushDistance
         {
@@ -312,7 +312,7 @@ namespace SemiEquip.UI.WinForms.Controls
         }
 
         [Category("Robot Transfer Layout")]
-        [Description("当前自动计算得到的绘制缩放比例。")]
+        [Description("根据控件尺寸和固定参考范围计算的绘制缩放比例，不随 PushDistance 改变。")]
         [Browsable(false)]
         public double RobotScale
         {
@@ -470,7 +470,9 @@ namespace SemiEquip.UI.WinForms.Controls
             double halfWidth = Math.Max(1.0, Width * 0.5 - BaseMargin);
             double halfHeight = Math.Max(1.0, Height * 0.5 - BaseMargin);
 
-            double topReach = Math.Abs(shoulderOffsetY) + pushDistance + forkLength;
+            // Fit a fixed reference envelope so changing travel cannot resize the robot.
+            // Keep the original appearance at the default travel distance.
+            double topReach = Math.Abs(shoulderOffsetY) + DefaultPushDistance + forkLength;
             double bottomReach = Math.Max(BaseRadius, ForkHeadHeight);
             double sideReach = Math.Max(BaseRadius, Math.Abs(shoulderOffsetX) + arm1Length + Arm1Width);
 

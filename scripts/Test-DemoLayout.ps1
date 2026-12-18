@@ -10,7 +10,7 @@ Add-Type -AssemblyName System.Windows.Forms
 $demo = [Reflection.Assembly]::LoadFrom((Resolve-Path $DemoAssembly))
 $flags = [Reflection.BindingFlags]'Instance,NonPublic,DeclaredOnly'
 $pages = @($demo.GetTypes() | Where-Object { $_.Name -like '*DemoPage' })
-if ($pages.Count -ne 7) { throw "Expected 7 demo pages; found $($pages.Count)." }
+if ($pages.Count -ne 9) { throw "Expected 9 demo pages; found $($pages.Count)." }
 if ($ScreenshotDirectory) {
     $null = New-Item -ItemType Directory -Path $ScreenshotDirectory -Force
     $ScreenshotDirectory = (Resolve-Path $ScreenshotDirectory).Path

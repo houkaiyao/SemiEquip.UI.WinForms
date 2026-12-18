@@ -18,4 +18,9 @@
     <Reference Include="System.Drawing" />
     <Reference Include="System.Windows.Forms" />
   </ItemGroup>
+
+  <!-- Release 编译后把发布文件复制到 dist，随仓库提交，便于在其他电脑直接下载。 -->
+  <Target Name="CopyToDist" AfterTargets="Build" Condition="'$(Configuration)' == 'Release'">
+    <Copy SourceFiles="$(TargetPath);$(TargetDir)$(AssemblyName).xml" DestinationFolder="$(MSBuildProjectDirectory)\..\..\dist\$(TargetFramework)" SkipUnchangedFiles="true" />
+  </Target>
 </Project>

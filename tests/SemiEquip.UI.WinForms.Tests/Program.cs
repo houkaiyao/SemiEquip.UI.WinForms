@@ -6,7 +6,7 @@ using SemiEquip.UI.WinForms.Controls;
 
 namespace SemiEquip.UI.WinForms.Tests
 {
-    internal static class Program
+    internal static partial class Program
     {
         private static int _passedCount;
 
@@ -31,6 +31,7 @@ namespace SemiEquip.UI.WinForms.Tests
                 Run("FoupMap 小尺寸勾选框绘制", TestFoupMapCompactSelectionCheckBox);
                 Run("Wafer 基础属性与绘制", TestWaferControl);
                 Run("ActionSensorButton 基础属性与绘制", TestActionSensorButton);
+                RunPipeValveTests();
 
                 Console.WriteLine("全部验证通过，共 {0} 项。", _passedCount);
                 return 0;

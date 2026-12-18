@@ -24,6 +24,8 @@
     <Compile Update="DemoPages\FoupMapDemoPage.Designer.cs"><DependentUpon>FoupMapDemoPage.cs</DependentUpon></Compile>
     <Compile Update="DemoPages\FourColorLightDemoPage.Designer.cs"><DependentUpon>FourColorLightDemoPage.cs</DependentUpon></Compile>
     <Compile Update="DemoPages\LoadPortDemoPage.Designer.cs"><DependentUpon>LoadPortDemoPage.cs</DependentUpon></Compile>
+    <Compile Update="DemoPages\PipeLayoutDemoPage.Designer.cs"><DependentUpon>PipeLayoutDemoPage.cs</DependentUpon></Compile>
+    <Compile Update="DemoPages\PipeValveDemoPage.Designer.cs"><DependentUpon>PipeValveDemoPage.cs</DependentUpon></Compile>
     <Compile Update="DemoPages\RobotTransferDemoPage.Designer.cs"><DependentUpon>RobotTransferDemoPage.cs</DependentUpon></Compile>
     <Compile Update="DemoPages\WaferDemoPage.Designer.cs"><DependentUpon>WaferDemoPage.cs</DependentUpon></Compile>
   </ItemGroup>

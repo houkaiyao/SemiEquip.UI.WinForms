@@ -35,6 +35,14 @@ namespace SemiEquip.UI.WinForms.Demo
             {
                 return new BathLineDemoPage();
             }));
+            _demoPages.Add(new DemoPageInfo("管路与阀件控件", delegate
+            {
+                return new PipeValveDemoPage();
+            }));
+            _demoPages.Add(new DemoPageInfo("管路示意图", delegate
+            {
+                return new PipeLayoutDemoPage();
+            }));
             _demoPages.Add(new DemoPageInfo("FOUP Map 控件", delegate
             {
                 return new FoupMapDemoPage();

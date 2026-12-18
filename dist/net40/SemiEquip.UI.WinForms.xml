@@ -1,0 +1,242 @@
+<?xml version="1.0"?>
+<doc>
+    <assembly>
+        <name>SemiEquip.UI.WinForms</name>
+    </assembly>
+    <members>
+        <member name="T:SemiEquip.UI.WinForms.Controls.BathLevelSource">
+            <summary>
+            Data source used to draw the liquid in the inner bath of <see cref="T:SemiEquip.UI.WinForms.Controls.BathLineControl"/>.
+            </summary>
+        </member>
+        <member name="F:SemiEquip.UI.WinForms.Controls.BathLevelSource.None">
+            <summary>No liquid is drawn.</summary>
+        </member>
+        <member name="F:SemiEquip.UI.WinForms.Controls.BathLevelSource.Sensor">
+            <summary>Liquid is filled up to the highest inner capacitive sensor that is on.</summary>
+        </member>
+        <member name="F:SemiEquip.UI.WinForms.Controls.BathLevelSource.Analog">
+            <summary>Liquid is filled continuously from the N2 analog level value.</summary>
+        </member>
+        <member name="T:SemiEquip.UI.WinForms.Controls.BathLineControl">
+            <summary>
+            Displays an inner process bath with optional outer overflow baths.
+            </summary>
+        </member>
+        <member name="P:SemiEquip.UI.WinForms.Controls.BathLineControl.LevelDisplayValue">
+            <summary>
+            Gets the level value actually rendered after rounding and hysteresis.
+            </summary>
+        </member>
+        <member name="P:SemiEquip.UI.WinForms.Controls.BathLineControl.LevelRatio">
+            <summary>
+            Gets the rendered fill ratio of the inner bath in the range 0 to 1 for the current <see cref="P:SemiEquip.UI.WinForms.Controls.BathLineControl.LevelSource"/>.
+            </summary>
+        </member>
+        <member name="M:SemiEquip.UI.WinForms.Controls.BathLineControl.GetSensorRatio">
+            <summary>
+            Uses the height of the highest inner sensor that is on; all off means an empty bath.
+            </summary>
+        </member>
+        <member name="M:SemiEquip.UI.WinForms.Controls.BathLineControl.UpdateLevelDisplayValue(System.Boolean)">
+            <summary>
+            Rounds LevelValue to LevelDisplayStep with hysteresis and repaints only when the displayed value changes.
+            </summary>
+            <param name="reset">True to round directly without hysteresis, used when the rounding settings change.</param>
+        </member>
+        <member name="M:SemiEquip.UI.WinForms.Controls.BathLineControl.GetBathBounds(System.Drawing.Rectangle)">
+            <summary>
+            Removes the bath name band above the bath and the chemical name band below it from the drawing bounds.
+            </summary>
+        </member>
+        <member name="M:SemiEquip.UI.WinForms.Controls.BathLineControl.GetChemicalTextColor">
+            <summary>
+            Gets the chemical name text color: the explicit ChemicalForeColor, or black / white by the tag background brightness.
+            </summary>
+        </member>
+        <member name="M:SemiEquip.UI.WinForms.Controls.BathLineControl.DrawBathTexts(System.Drawing.Graphics,System.Drawing.Rectangle,System.Drawing.Rectangle)">
+            <summary>
+            Draws the bath name in the band above the bath and the chemical name in the band below it.
+            </summary>
+        </member>
+        <member name="M:SemiEquip.UI.WinForms.Controls.BathLineControl.DrawChemicalTag(System.Drawing.Graphics,System.Drawing.StringFormat,System.Drawing.Rectangle,System.Single)">
+            <summary>
+            Draws the chemical name as a rounded tag filled with ChemicalColor, so the chemical type is visible
+            by color even when no liquid is drawn.
+            </summary>
+        </member>
+        <member name="M:SemiEquip.UI.WinForms.Controls.BathLineControl.DrawLiquid(System.Drawing.Graphics,System.Single,System.Single,System.Single,System.Single)">
+            <summary>
+            Fills the inner bath from its floor up to the clamped level and returns the liquid surface Y.
+            The liquid never rises above the inner bath top, so it does not overflow into the outer baths.
+            </summary>
+        </member>
+        <member name="M:SemiEquip.UI.WinForms.Controls.BathLineControl.GetLevelText">
+            <summary>
+            Gets the level text that is drawn in the liquid, or an empty string when no text is shown.
+            </summary>
+        </member>
+        <member name="T:SemiEquip.UI.WinForms.Controls.LoadPortControl">
+            <summary>A simplified top-view load port. Loaded represents docked with the door open.</summary>
+        </member>
+        <member name="T:SemiEquip.UI.WinForms.Controls.PipeControl">
+            <summary>
+            管路控件：由四个开口组合出直管、弯头、三通、四通和封头，也可显示两根不连通的跨越管。
+            </summary>
+            <remarks>
+            管道中心线固定在控件中心，开口延伸到控件边缘。相邻控件中心线对齐、边贴边且 <see cref="P:SemiEquip.UI.WinForms.Controls.PipeControl.PipeWidth"/> 相同即可拼接。
+            控件只显示属性值，介质与流动状态由外部代码写入。
+            </remarks>
+        </member>
+        <member name="M:SemiEquip.UI.WinForms.Controls.PipeControl.DrawHopFlow(System.Drawing.Graphics,SemiEquip.UI.WinForms.Controls.PipeGeometry,SemiEquip.UI.WinForms.Controls.PipeSide,SemiEquip.UI.WinForms.Controls.FlowParameters)">
+            <summary>
+            拱管只在两端直段上画流动图案，拱弧部分不画。
+            </summary>
+        </member>
+        <member name="T:SemiEquip.UI.WinForms.Controls.PipeFlowAnimator">
+            <summary>
+            所有管路与阀件共用的流动动画调度：一个 UI 线程 Timer 定时重绘已登记的控件。
+            </summary>
+            <remarks>
+            只登记"可见、有介质且正在流动、流动样式不为 None"的控件；没有登记控件时 Timer 停止。
+            设计时控件不登记。所有控件使用同一时间基准，保证相邻管段的图案同步。
+            </remarks>
+        </member>
+        <member name="P:SemiEquip.UI.WinForms.Controls.PipeFlowAnimator.ElapsedSeconds">
+            <summary>统一的动画时间基准（秒）。</summary>
+        </member>
+        <member name="T:SemiEquip.UI.WinForms.Controls.PipeFlowStyle">
+            <summary>
+            管路内流动动画的样式。
+            </summary>
+        </member>
+        <member name="F:SemiEquip.UI.WinForms.Controls.PipeFlowStyle.None">
+            <summary>不显示流动动画。</summary>
+        </member>
+        <member name="F:SemiEquip.UI.WinForms.Controls.PipeFlowStyle.Dash">
+            <summary>沿流向移动的虚线。</summary>
+        </member>
+        <member name="F:SemiEquip.UI.WinForms.Controls.PipeFlowStyle.Arrow">
+            <summary>沿流向移动的箭头。</summary>
+        </member>
+        <member name="T:SemiEquip.UI.WinForms.Controls.PipeRenderer">
+            <summary>
+            <see cref="T:SemiEquip.UI.WinForms.Controls.PipeControl"/> 与 <see cref="T:SemiEquip.UI.WinForms.Controls.ValveControl"/> 共用的绘制方法与默认值。
+            </summary>
+            <remarks>
+            拼接约定：管道中心线固定在控件中心，每个开口延伸到控件边缘。
+            直的管段用整数坐标矩形填充并关闭抗锯齿，避免相邻控件接口处出现半透明接缝。
+            </remarks>
+        </member>
+        <member name="F:SemiEquip.UI.WinForms.Controls.PipeRenderer.FlowColorAlpha">
+            <summary>流动图案以 80% 不透明度绘制。</summary>
+        </member>
+        <member name="M:SemiEquip.UI.WinForms.Controls.PipeRenderer.IsDesignTime(System.Windows.Forms.Control)">
+            <summary>
+            判断控件是否处于 Visual Studio 设计器中（含嵌套在设计中的父容器）。
+            </summary>
+        </member>
+        <member name="M:SemiEquip.UI.WinForms.Controls.PipeRenderer.Direction(SemiEquip.UI.WinForms.Controls.PipeSide)">
+            <summary>
+            以端口方向为单位向量：Left = (-1, 0)，Top = (0, -1)，以此类推。
+            </summary>
+        </member>
+        <member name="M:SemiEquip.UI.WinForms.Controls.PipeRenderer.DrawArms(System.Drawing.Graphics,SemiEquip.UI.WinForms.Controls.PipeGeometry,System.Drawing.Color,SemiEquip.UI.WinForms.Controls.PipeSide[],System.Drawing.Color[])">
+            <summary>
+            绘制一组开口。只有一个开口时画封头（圆头）。
+            </summary>
+        </member>
+        <member name="M:SemiEquip.UI.WinForms.Controls.PipeRenderer.DrawHop(System.Drawing.Graphics,SemiEquip.UI.WinForms.Controls.PipeGeometry,System.Drawing.Color,System.Drawing.Color,System.Windows.Forms.Orientation)">
+            <summary>
+            绘制跨越时在上方拱起的那根管。
+            </summary>
+        </member>
+        <member name="M:SemiEquip.UI.WinForms.Controls.PipeRenderer.GetHopRadius(SemiEquip.UI.WinForms.Controls.PipeGeometry)">
+            <summary>跨越拱的半径。</summary>
+        </member>
+        <member name="M:SemiEquip.UI.WinForms.Controls.PipeRenderer.DrawFlowPath(System.Drawing.Graphics,SemiEquip.UI.WinForms.Controls.PipeGeometry,SemiEquip.UI.WinForms.Controls.PipeSide,SemiEquip.UI.WinForms.Controls.PipeSide[],SemiEquip.UI.WinForms.Controls.FlowParameters)">
+            <summary>
+            绘制从流入口经中心流向各出口的流动图案。
+            </summary>
+        </member>
+        <member name="M:SemiEquip.UI.WinForms.Controls.PipeRenderer.DrawFlowSegment(System.Drawing.Graphics,System.Drawing.PointF,System.Drawing.PointF,System.Int32,SemiEquip.UI.WinForms.Controls.FlowParameters)">
+            <summary>
+            在一段轴向直线上绘制流动图案。图案相位按父容器坐标计算，使相邻控件首尾连续。
+            </summary>
+        </member>
+        <member name="T:SemiEquip.UI.WinForms.Controls.PipeGeometry">
+            <summary>
+            一次绘制所用的管道几何：管径、壁厚和管带位置，全部为整数像素。
+            </summary>
+        </member>
+        <member name="M:SemiEquip.UI.WinForms.Controls.PipeGeometry.#ctor(System.Drawing.Size,System.Int32,System.Int32)">
+            <param name="size">控件尺寸。</param>
+            <param name="pipeWidth">设置的管径。</param>
+            <param name="availableThickness">管径可用的最大厚度。直管只受厚度方向限制，长度小于管径时管径不变。</param>
+        </member>
+        <member name="P:SemiEquip.UI.WinForms.Controls.PipeGeometry.PipeWidth">
+            <summary>实际绘制的管径：不超过控件可用的厚度。</summary>
+        </member>
+        <member name="P:SemiEquip.UI.WinForms.Controls.PipeGeometry.BandLeft">
+            <summary>竖向管带左边缘 X。</summary>
+        </member>
+        <member name="P:SemiEquip.UI.WinForms.Controls.PipeGeometry.BandTop">
+            <summary>横向管带上边缘 Y。</summary>
+        </member>
+        <member name="T:SemiEquip.UI.WinForms.Controls.FlowParameters">
+            <summary>
+            一次流动图案绘制所需的参数。
+            </summary>
+        </member>
+        <member name="P:SemiEquip.UI.WinForms.Controls.FlowParameters.Origin">
+            <summary>控件在父容器中的位置，用于计算跨控件连续的图案相位。</summary>
+        </member>
+        <member name="T:SemiEquip.UI.WinForms.Controls.PipeSide">
+            <summary>
+            管路开口或阀件端口所在的控件边。
+            </summary>
+        </member>
+        <member name="F:SemiEquip.UI.WinForms.Controls.PipeSide.Left">
+            <summary>左侧。</summary>
+        </member>
+        <member name="F:SemiEquip.UI.WinForms.Controls.PipeSide.Top">
+            <summary>上侧。</summary>
+        </member>
+        <member name="F:SemiEquip.UI.WinForms.Controls.PipeSide.Right">
+            <summary>右侧。</summary>
+        </member>
+        <member name="F:SemiEquip.UI.WinForms.Controls.PipeSide.Bottom">
+            <summary>下侧。</summary>
+        </member>
+        <member name="T:SemiEquip.UI.WinForms.Controls.ValveControl">
+            <summary>
+            阀件控件：两通阀（水平或垂直）与三通阀，以颜色显示 ON / OFF。
+            </summary>
+            <remarks>
+            点击只触发 <see cref="E:SemiEquip.UI.WinForms.Controls.ValveControl.ValveClick"/>，不改变 <see cref="P:SemiEquip.UI.WinForms.Controls.ValveControl.IsOn"/>，阀状态以外部代码回写为准。
+            接管与 <see cref="T:SemiEquip.UI.WinForms.Controls.PipeControl"/> 使用相同的拼接约定。
+            </remarks>
+        </member>
+        <member name="E:SemiEquip.UI.WinForms.Controls.ValveControl.ValveClick">
+            <summary>
+            点击阀件时触发。控件不会自行改变 <see cref="P:SemiEquip.UI.WinForms.Controls.ValveControl.IsOn"/>。
+            </summary>
+        </member>
+        <member name="P:SemiEquip.UI.WinForms.Controls.ValveControl.IsPortConfigurationValid">
+            <summary>
+            获取端口配置是否有效。两通阀始终有效，三通阀要求三个端口互不相同。
+            </summary>
+        </member>
+        <member name="T:SemiEquip.UI.WinForms.Controls.ValveType">
+            <summary>
+            <see cref="T:SemiEquip.UI.WinForms.Controls.ValveControl"/> 的阀类型。
+            </summary>
+        </member>
+        <member name="F:SemiEquip.UI.WinForms.Controls.ValveType.TwoWay">
+            <summary>两通阀。</summary>
+        </member>
+        <member name="F:SemiEquip.UI.WinForms.Controls.ValveType.ThreeWay">
+            <summary>三通阀。</summary>
+        </member>
+    </members>
+</doc>

@@ -2,11 +2,11 @@
 
 面向半导体自动化设备软件的 WinForms 自定义控件库。
 
-项目目标为 **C# / .NET Framework 4.0+ / WinForms**，当前包含 `FoupMapControl`、`WaferControl`、`FourColorLightControl`、`ActionSensorButtonControl`、`RobotTransferControl`、`BathLineControl`、`LoadPortControl` 七个控件。控件说明、属性和使用实例统一维护在本文档中。
+项目目标为 **C# / .NET Framework 4.0+ / WinForms**，当前包含 `FoupMapControl`、`WaferControl`、`FourColorLightControl`、`ActionSensorButtonControl`、`RobotTransferControl`、`BathLineControl`、`LoadPortControl`、`PipeControl`、`ValveControl` 九个控件。控件说明、属性和使用实例统一维护在本文档中。
 
 控件库和兼容性测试保持 `net40`；DEMO 单独使用 **.NET Framework 4.8（`net48`）**，用于当前 Visual Studio 的 WinForms 设计器。开发 DEMO 需要安装 4.8 Targeting Pack，运行 DEMO 需要 4.8 或兼容的更高版本运行时；这不改变控件库的 4.0 最低要求。DEMO 输出目录为 `samples/SemiEquip.UI.WinForms.Demo/bin/<配置>/net48`。
 
-DEMO 的七个示例页不使用 Panel、表格或流式布局约束示例控件。可在页面设计器中直接选中示例，拖动边缘或修改 `Location` / `Size` 来测试任意位置和大小；各示例保持 `Dock = None`、`AutoSize = false` 和左上锚定，不随页面拉伸。属性操作区的 GroupBox 仅用于分组，超出页面范围时可滚动查看。布局回归检查：构建后运行 `powershell.exe -NoProfile -ExecutionPolicy Bypass -STA -File scripts/Test-DemoLayout.ps1`。
+DEMO 的九个示例页不使用 Panel、表格或流式布局约束示例控件。可在页面设计器中直接选中示例，拖动边缘或修改 `Location` / `Size` 来测试任意位置和大小；各示例保持 `Dock = None`、`AutoSize = false` 和左上锚定，不随页面拉伸。属性操作区的 GroupBox 仅用于分组，超出页面范围时可滚动查看。布局回归检查：构建后运行 `powershell.exe -NoProfile -ExecutionPolicy Bypass -STA -File scripts/Test-DemoLayout.ps1`。
 
 ## 项目结构
 
@@ -16,12 +16,21 @@ DEMO 的七个示例页不使用 Panel、表格或流式布局约束示例控件
 - `src/SemiEquip.UI.WinForms/Controls/FourColorLight`：四色灯控件。
 - `src/SemiEquip.UI.WinForms/Controls/ActionSensorButton`：动作传感器按钮控件。
 - `src/SemiEquip.UI.WinForms/Controls/RobotTransfer`：双叉机械手取放片动画控件。
+- `src/SemiEquip.UI.WinForms/Controls/BathLine`：槽体液位与传感器显示控件。
+- `src/SemiEquip.UI.WinForms/Controls/LoadPort`：LoadPort 工位状态俯视图控件。
+- `src/SemiEquip.UI.WinForms/Controls/Pipe`：管路控件，以及与阀件共用的绘制和动画辅助类型。
+- `src/SemiEquip.UI.WinForms/Controls/Valve`：两通、三通阀件控件。
 - `samples/SemiEquip.UI.WinForms.Demo`：WinForms Demo 示例程序。
+- `dist/net40`：编译好的控件库 DLL 与说明文件，供直接下载引用。
 - `tests/SemiEquip.UI.WinForms.Tests`：兼容 `net40` 的自动化验证程序。
 
 ## 安装和引用
 
 当前项目以源码方式维护，其他 WinForms 项目可引用构建输出的 DLL，也可在同一解决方案中使用项目引用。
+
+编译好的文件随仓库提供，在其他电脑上可直接从 GitHub 下载 [`dist/net40`](dist/net40) 中的 `SemiEquip.UI.WinForms.dll` 和 `SemiEquip.UI.WinForms.xml`（代码提示说明），两个文件放在同一目录后引用 DLL。
+
+维护时，每次以 Release 配置编译都会自动更新 `dist/net40`，需与源码一起提交并推送；Debug 编译不会更新该目录。
 
 ```csharp
 using SemiEquip.UI.WinForms.Controls;
@@ -580,6 +589,72 @@ bath.BeginInvoke((MethodInvoker)delegate { bath.LevelValue = plcLevelRaw; });
 
 Demo 的 BathLine 页面支持实时编辑槽名称和药液名称、分别选择字体和文字颜色，并调整液位来源（None / Sensor / Analog）、液位值、LevelMax、取整步长和滞回、液位文字格式、液体颜色、槽体和传感器状态。
 
+## PipeControl
+
+`PipeControl` 绘制一段管路，多个控件在设计器中摆放拼接成管路图。控件只显示属性值，不识别相邻控件，也不推算流向；介质和流动状态由程序按设备状态写入。
+
+### 拼接约定
+
+- 管道中心线固定在控件中心，开口延伸到控件边缘。相邻控件**边贴边、中心线对齐、`PipeWidth` 相同**即可无缝拼接。
+- `PipeWidth` 和控件尺寸建议取偶数（默认管径 `12`、厚度 `24`），避免取整造成 1 像素偏差。
+- 控件背景默认透明，但 WinForms 的透明只显示父容器，不显示被压住的兄弟控件，因此控件之间不要重叠。`BathLineControl` 的槽壁距控件边缘有空白，需要接到槽壁时，可让管路置于上层并只盖住这段空白。
+
+### 属性
+
+| 分类 | 属性 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| 形状 | `ConnectLeft` / `ConnectTop` / `ConnectRight` / `ConnectBottom` | 左右为 `true` | 四侧开口。两对边为直管，两相邻边为弯头，三边为三通，四边为四通，一边为封头。全部关闭时运行时不绘制，设计器中显示占位框。 |
+| 形状 | `Crossover` | `false` | 跨越模式：水平管与竖管交叉但不连通。开启后忽略四个开口属性，水平管使用主属性，竖管使用 `Cross` 开头的属性。宽和高建议不小于 `PipeWidth × 3.3 + 4`。 |
+| 形状 | `CrossoverTop` | `Vertical` | 在上方拱起的管：`Vertical` 为竖管，`Horizontal` 为水平管。 |
+| 外观 | `PipeWidth` | `12` | 管径，限制在 `2` 到 `64` 像素，每个控件单独设置。绘制时不超过控件厚度；弯头、三通、四通和跨越不超过宽和高中的较小值。 |
+| 外观 | `OutlineColor` / `EmptyColor` / `MediumColor` | 深灰 / 浅灰 / 蓝 | 管壁、无介质、有介质的颜色。 |
+| 介质 | `HasMedium` / `IsFlowing` | `false` | 是否有介质、是否流动。两者都为 `true` 时显示流动动画。 |
+| 介质 | `FlowInlet` | `Left` | 流入口，图案从此处流向其他开口；该开口未启用时不显示动画。跨越模式下只认 `Left` / `Right`。 |
+| 跨越竖管 | `CrossMediumColor` / `CrossHasMedium` / `CrossIsFlowing` / `CrossFlowInlet` | 蓝 / `false` / `false` / `Top` | 跨越模式下竖管的对应设置，流入口只认 `Top` / `Bottom`。 |
+| 流动动画 | `FlowStyle` | `Dash` | `None` 不显示，`Dash` 流动虚线，`Arrow` 箭头。 |
+| 流动动画 | `FlowSpeed` | `30` | 像素/秒，限制在 `1` 到 `1000`。 |
+| 流动动画 | `FlowColor` | `White` | 图案颜色，以 80% 不透明度绘制。 |
+
+所有管路与阀件共用一个 UI 线程 Timer，只刷新可见且正在流动的控件，没有流动控件时停止；设计器中不启动动画。图案按控件在父容器中的位置计算，同一直线上同向流动的相邻控件首尾连续。
+
+## ValveControl
+
+`ValveControl` 绘制两通阀或三通阀，以颜色显示 ON / OFF，两侧接管与 `PipeControl` 使用相同的拼接约定。
+
+推荐尺寸（`PipeWidth = 12`）：两通水平 `64 × 56`，两通垂直 `88 × 56`，三通 `72 × 72`。切换阀类型或方向不会改变控件尺寸；加大管径时应相应加大控件，否则位号可能被裁剪。
+
+| 分类 | 属性 / 事件 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| 阀 | `ValveType` | `TwoWay` | `TwoWay` 两通，`ThreeWay` 三通。 |
+| 阀 | `Orientation` | `Horizontal` | 两通阀方向，三通阀忽略。 |
+| 阀 | `InletSide` | `Left` | 两通阀上游侧，OFF 时只有该侧接管显示介质。与方向不匹配时按 `Left` / `Top` 处理。 |
+| 阀 | `CommonPort` / `OffPort` / `OnPort` | `Left` / `Right` / `Bottom` | 三通阀公共口、OFF 时导通口、ON 时导通口。未导通口画成空心。三者必须互不相同，否则显示红叉；可用只读属性 `IsPortConfigurationValid` 检查。 |
+| 阀 | `IsOn` | `false` | 阀状态，由程序按设备回写设置。 |
+| 阀 | `Clickable` | `true` | 是否响应点击并显示手形光标。 |
+| 阀 | `ValveClick` | — | 点击阀件时触发，**不会自动改变 `IsOn`**。 |
+| 外观 | `OnColor` / `OffColor` / `BodyOutlineColor` | 绿 / 灰 / 深灰 | 阀体颜色与轮廓颜色。 |
+| 外观 | `ValveText` | 空字符串 | 位号，颜色和字体使用控件自带的 `ForeColor` / `Font`。 |
+| 接管 | `PipeWidth` / `OutlineColor` / `EmptyColor` / `MediumColor` | 同 `PipeControl` | 接管外观，`PipeWidth` 应与相邻管路一致。 |
+| 接管 | `HasMedium` / `IsFlowing` | `false` | 上游是否有介质、是否流动；只有导通时显示流动动画。 |
+| 流动动画 | `FlowStyle` / `FlowSpeed` / `FlowColor` | 同 `PipeControl` | 同 `PipeControl`。 |
+
+### 使用实例
+
+```csharp
+// 点击只发送请求，不直接改变显示状态。
+valve.ValveClick += delegate { RequestValveToggle("V-01"); };
+
+// 收到设备状态后在 UI 线程更新显示。
+private void UpdateDiwLine(bool isOpen)
+{
+    valve.IsOn = isOpen;
+    downstreamPipe.HasMedium = isOpen;
+    downstreamPipe.IsFlowing = isOpen;
+}
+```
+
+DEMO 的“管路与阀件控件”页展示槽体周围的完整管路和全部管件；“管路示意图”页提供九组可直接参考的布局：歧管分配、过滤器旁路、药液切换、三通阀切换、排液汇集、交叉管排、循环回路、管径与动画样式、多槽供液与排液。汇流处的三通只有一个 `FlowInlet`，需由程序按实际来流方向设置。
+
 ## 自动化验证
 
 在 `SemiEquip.UI.WinForms` 目录执行：
@@ -589,4 +664,4 @@ dotnet build SemiEquip.UI.WinForms.sln -c Release
 .\tests\SemiEquip.UI.WinForms.Tests\bin\Release\net40\SemiEquip.UI.WinForms.Tests.exe
 ```
 
-当前验证覆盖 `FoupMapControl` 的运行时 `SlotCount` 调整、只读 Slots、`ChooseMapData`、`SlotText` 与 `SlotTipText` 等核心行为；覆盖 `WaferControl` 的基础属性、状态颜色和绘制路径；覆盖 `ActionSensorButtonControl` 的基础属性、颜色配置和绘制路径；覆盖 `RobotTransferControl` 的基础属性、动作入口和绘制路径；`FourColorLightControl` 通过解决方案构建覆盖编译验证。
+当前验证覆盖 `FoupMapControl` 的运行时 `SlotCount` 调整、只读 Slots、`ChooseMapData`、`SlotText` 与 `SlotTipText` 等核心行为；覆盖 `WaferControl` 的基础属性、状态颜色和绘制路径；覆盖 `ActionSensorButtonControl` 的基础属性、颜色配置和绘制路径；覆盖 `RobotTransferControl` 的基础属性、动作入口和绘制路径；覆盖 `PipeControl` 与 `ValveControl` 的默认值、设计器序列化、形状绘制、拼接接缝、流动图案连续性、点击事件和动画登记；`FourColorLightControl` 通过解决方案构建覆盖编译验证。
